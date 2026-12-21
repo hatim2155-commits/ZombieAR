@@ -24,6 +24,7 @@ jobs:
             echo "Extracting $ZIP"
             unzip -o "$ZIP" -d .
           fi
+          # if the zip had a top folder, move into it
           if [ ! -f settings.gradle ] && [ -d ZombieAR ]; then cp -r ZombieAR/. . ; fi
           ls -la
 
@@ -57,6 +58,9 @@ jobs:
             echo "KEY_PASSWORD=temppass" >> $GITHUB_ENV
           fi
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV
+
+      - name: Show SHA-1 (needed for Google sign-in in Firebase)
+        run: keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" | grep -E "SHA1:|SHA256:"
 
       - name: Build APK
         run: gradle assembleRelease --no-daemon --stacktrace
