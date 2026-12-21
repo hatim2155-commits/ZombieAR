@@ -1,0 +1,81 @@
+name: Build ZombieAR APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - 'app/**'
+      - '.github/workflows/main.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project zip (if uploaded as zip)
+        run: |
+          ZIP=$(ls *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP" ]; then
+            echo "Extracting $ZIP"
+            unzip -o "$ZIP" -d .
+          fi
+          # if the zip had a top folder, move into it
+          if [ ! -f settings.gradle ] && [ -d ZombieAR ]; then cp -r ZombieAR/. . ; fi
+          ls -la
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > $RUNNER_TEMP/release.jks
+            echo "KEYSTORE_PASSWORD=$KS_PASS" >> $GITHUB_ENV
+            echo "KEY_ALIAS=$KS_ALIAS" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KS_KEYPASS" >> $GITHUB_ENV
+          else
+            echo "::warning::No KEYSTORE_BASE64 secret - using a temporary key (updates will need uninstall)"
+            keytool -genkeypair -v -keystore $RUNNER_TEMP/release.jks -alias temp -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass temppass -keypass temppass -dname "CN=ZombieAR"
+            echo "KEYSTORE_PASSWORD=temppass" >> $GITHUB_ENV
+            echo "KEY_ALIAS=temp" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=temppass" >> $GITHUB_ENV
+          fi
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV
+
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/ZombieAR-v1.0-${{ github.run_number }}.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZombieAR-APK
+          path: out/*.apk
+
+      - name: Publish release (direct download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ZombieAR build ${{ github.run_number }}
+          files: out/*.apk
