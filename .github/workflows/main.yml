@@ -24,7 +24,6 @@ jobs:
             echo "Extracting $ZIP"
             unzip -o "$ZIP" -d .
           fi
-          # if the zip had a top folder, move into it
           if [ ! -f settings.gradle ] && [ -d ZombieAR ]; then cp -r ZombieAR/. . ; fi
           ls -la
 
@@ -67,11 +66,6 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/release/*.apk out/ZombieAR-v1.0-${{ github.run_number }}.apk
           ls -la out
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ZombieAR-APK
-          path: out/*.apk
 
       - name: Publish release (direct download link)
         uses: softprops/action-gh-release@v2
