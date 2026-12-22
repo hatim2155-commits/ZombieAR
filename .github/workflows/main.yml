@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - '**.zip'
+      - 'ZombieAR-libs.zip'
       - 'app/**'
       - '.github/workflows/main.yml'
 
@@ -21,11 +22,16 @@ jobs:
 
       - name: Extract project zip (if uploaded as zip)
         run: |
-          ZIP=$(ls *.zip 2>/dev/null | head -n 1 || true)
+          # main project zip (anything except the libs zip)
+          ZIP=$(ls *.zip 2>/dev/null | grep -v -i libs | head -n 1 || true)
           if [ -n "$ZIP" ]; then
             echo "Extracting $ZIP"
             unzip -o "$ZIP" -d .
           fi
+          # big files that never change (AI pose model + wasm), uploaded once as ZombieAR-libs.zip
+          if [ -f ZombieAR-libs.zip ]; then echo "Extracting libs"; unzip -n ZombieAR-libs.zip -d .; fi
+          if [ ! -f app/src/main/assets/www/mp/wasm/vision_wasm_internal.wasm ]; then
+            echo "::error::ZombieAR-libs.zip is missing - upload it once to the repo"; exit 1; fi
           # if the zip had a top folder, move into it
           if [ ! -f settings.gradle ] && [ -d ZombieAR ]; then cp -r ZombieAR/. . ; fi
           ls -la
