@@ -99,9 +99,13 @@ jobs:
         if: ${{ env.RELEASES_TOKEN == '' }}
         run: echo "::warning::RELEASES_TOKEN secret is missing - players will not see this update in-game"
 
-      - name: Publish release (direct download link)
+      - name: Publish release in this repo (in-game update works from here too if the repo is public)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: ZombieAR build ${{ github.run_number }}
-          files: out/ZombieAR-v1.0-*.apk
+          tag_name: v${{ env.VN }}-${{ env.VC }}
+          name: زومبي AR v${{ env.VN }}
+          body_path: out/notes.txt
+          files: |
+            out/ZombieAR.apk
+            out/ZombieAR-v1.0-*.apk
+          make_latest: true
