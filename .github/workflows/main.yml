@@ -7,6 +7,7 @@ on:
       - '**.zip'
       - 'ZombieAR-libs.zip'
       - 'ZombieAR-models.zip'
+      - 'ZombieAR-media.zip'
       - 'app/**'
       - '.github/workflows/main.yml'
 
@@ -24,7 +25,7 @@ jobs:
       - name: Extract project zip (if uploaded as zip)
         run: |
           # main project zip (anything except the libs and models zips)
-          ZIP=$(ls *.zip 2>/dev/null | grep -v -i -E 'libs|models' | head -n 1 || true)
+          ZIP=$(ls *.zip 2>/dev/null | grep -v -i -E 'libs|models|media' | head -n 1 || true)
           if [ -n "$ZIP" ]; then
             echo "Extracting $ZIP"
             unzip -o "$ZIP" -d .
@@ -33,6 +34,8 @@ jobs:
           if [ -f ZombieAR-libs.zip ]; then echo "Extracting libs"; unzip -n ZombieAR-libs.zip -d .; fi
           # 3D zombies (rigged models + their moves), uploaded as ZombieAR-models.zip when they change
           if [ -f ZombieAR-models.zip ]; then echo "Extracting models"; unzip -o ZombieAR-models.zip -d .; fi
+          # videos (story cut-scenes, doors, intro), uploaded as ZombieAR-media.zip when they change
+          if [ -f ZombieAR-media.zip ]; then echo "Extracting media"; unzip -o ZombieAR-media.zip -d .; fi
           if [ ! -f app/src/main/assets/www/models/ghoul/rig.glb ]; then
             echo "::warning::ZombieAR-models.zip is missing - zombies will be flat pictures"; fi
           if [ ! -f app/src/main/assets/www/mp/wasm/vision_wasm_internal.wasm ]; then
