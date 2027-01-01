@@ -30,14 +30,12 @@ jobs:
             echo "Extracting $ZIP"
             unzip -o "$ZIP" -d .
           fi
-          # big files that never change (AI pose model + wasm), uploaded once as ZombieAR-libs.zip
-          if [ -f ZombieAR-libs.zip ]; then echo "Extracting libs"; unzip -n ZombieAR-libs.zip -d .; fi
-          # 3D zombies (rigged models + their moves), uploaded as ZombieAR-models.zip when they change
-          if [ -f ZombieAR-models.zip ]; then echo "Extracting models"; unzip -o ZombieAR-models.zip -d .; fi
-          # videos (story cut-scenes, doors, intro), uploaded as ZombieAR-media.zip when they change
-          if [ -f ZombieAR-media.zip ]; then echo "Extracting media"; unzip -o ZombieAR-media.zip -d .; fi
-          if [ ! -f app/src/main/assets/www/models/ghoul/rig.glb ]; then
-            echo "::warning::ZombieAR-models.zip is missing - zombies will be flat pictures"; fi
+          # the helper zips may be uploaded with a number added by the browser, e.g. "ZombieAR-models (2).zip"
+          for f in *libs*.zip; do if [ -f "$f" ]; then echo "Extracting libs: $f"; unzip -n "$f" -d .; fi; done
+          for f in *models*.zip; do if [ -f "$f" ]; then echo "Extracting models: $f"; unzip -o "$f" -d .; fi; done
+          for f in *media*.zip; do if [ -f "$f" ]; then echo "Extracting media: $f"; unzip -o "$f" -d .; fi; done
+          if [ ! -f app/src/main/assets/www/models/ghoul/rig.glb ] || [ ! -d app/src/main/assets/www/models/props ]; then
+            echo "::error::ZombieAR-models.zip is missing - the hero, zombies and furniture would not show"; exit 1; fi
           if [ ! -f app/src/main/assets/www/mp/wasm/vision_wasm_internal.wasm ]; then
             echo "::error::ZombieAR-libs.zip is missing - upload it once to the repo"; exit 1; fi
           # if the zip had a top folder, move into it
